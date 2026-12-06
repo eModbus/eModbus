@@ -378,7 +378,14 @@ ModbusMessage RTUutils::receive(uint8_t caller, Stream& serial, uint32_t timeout
                     // Yes. Advance CRC and move buffer pointer by one
                     crc += buffer[bufferPtr];
                     bufferPtr++;
-                    buffer[bufferPtr] = 0;
+                    // Runaway input?
+                    if (bufferPtr >= BUFBLOCKSIZE) {
+                      // Oops. Must not happen - bail out with error
+                      rv.push_back(PACKET_LENGTH_ERROR);
+                      state = A_FINISHED;
+                    } else {
+                      buffer[bufferPtr] = 0;
+                    }
                   }
                 } else {
                   // No, garbage. report error
