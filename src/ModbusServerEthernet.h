@@ -16,7 +16,7 @@
 class EthernetServerEM : public EthernetServer {
 public:
   explicit EthernetServerEM(uint16_t port) : EthernetServer(port) { }
-  void begin(uint16_t port = 0) override { }
+  void begin() override { }
 };
 
 #include "ModbusServerTCPtemp.h"
