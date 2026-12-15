@@ -65,7 +65,6 @@
   ],
   "build":
   {
-    "libLDFMode": "deep+",
-    "libCompatMode": "strict"
+    "libLDFMode": "deep+"
   }
 }
