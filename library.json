@@ -62,9 +62,5 @@
     "espressif32",
     "espressif8266",
     "raspberrypi"
-  ],
-  "build":
-  {
-    "libLDFMode": "deep+"
-  }
+  ]
 }
