@@ -62,5 +62,9 @@
     "espressif32",
     "espressif8266",
     "raspberrypi"
-  ]
+  ],
+  "build":
+  {
+    "libCompatMode": "strict"
+  }
 }
