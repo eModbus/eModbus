@@ -49,6 +49,10 @@ void ModbusServerTCPasync::mb_client::onData(uint8_t* data, size_t len) {
     while (message->size() < 8 && i < len) {
       message->push_back(data[i++]);
     }
+    if (message->size() < 8) {  // Wait until the minimum header is available
+      return;
+    }
+    
     
     // 2. preliminary validation: protocol bytes and message length
     if ((*message)[2] != 0 || (*message)[3] != 0) {
@@ -56,7 +60,7 @@ void ModbusServerTCPasync::mb_client::onData(uint8_t* data, size_t len) {
       LOG_D("invalid protocol\n");
     }
     size_t messageLength = (((*message)[4] << 8) | (*message)[5]) + 6;
-    if (messageLength > 262) {  // 256 + MBAP(6) = 262
+    if (messageLength < 8 || messageLength > 262) {  // 256 + MBAP(6) = 262
       error = PACKET_LENGTH_ERROR;
       LOG_D("max length error\n");
     }
