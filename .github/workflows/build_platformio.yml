@@ -32,7 +32,7 @@ jobs:
       - name: Download external libraries
         run: pio pkg install --global --library https://github.com/arduino-libraries/Ethernet.git --library ESP32Async/AsyncTCP --library ESP32Async/ESPAsyncTCP
       - name: Build PlatformIO examples
-        run: pio ci --lib="." --project-option="lib_ldf_mode=deep+" --project-option="lib_compat_mode=strict" --board=lolin32
+        run: pio ci --lib="." --board=lolin32 --project-option="lib_compat_mode=strict"
         env:
           PLATFORMIO_CI_SRC: ${{ matrix.example }}
 
@@ -65,7 +65,7 @@ jobs:
       - name: Download external libraries
         run: pio pkg install --global --library https://github.com/arduino-libraries/Ethernet.git --library ESP32Async/AsyncTCP --library ESP32Async/ESPAsyncTCP
       - name: Build PlatformIO examples
-        run: pio ci --lib="." --project-option="lib_ldf_mode=deep+" --project-option="lib_compat_mode=strict" --board=lolin32
+        run: pio ci --lib="." --board=lolin32 --project-option="lib_compat_mode=strict"
         env:
           PLATFORMIO_CI_SRC: ${{ matrix.example }}
 
