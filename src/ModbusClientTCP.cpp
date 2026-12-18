@@ -474,7 +474,7 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
           }
         }
       } else {
-        uint16_t wanted = frameLen ? static_cast<uint16_t>(frameLen - dataPtr) : dataLen;
+        uint16_t wanted = static_cast<uint16_t>(frameLen - dataPtr);
         int n = MT_client.read(data + dataPtr, wanted);
         if (n > 0)
         {
@@ -482,7 +482,7 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
           // Rewind EOT and timeout timers
           lastMillis = millis();
           // Complete frame yet?
-          if (frameLen && dataPtr >= frameLen)
+          if (dataPtr >= frameLen)
           {
             break;
           }
