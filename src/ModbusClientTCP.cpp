@@ -426,7 +426,7 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
   const uint16_t dataLen(300);         // Modbus Packet supposedly will fit (260<300)
   uint8_t data[dataLen];               // Local buffer to collect received data
   uint16_t dataPtr = 0;                // Pointer into data
-  bool overflow = false;               // More data than our buffer can hold
+  bool badLength = false;              // MBAP length field out of range (2..254)
   uint16_t payloadLen = 0;             // MBAP length field, once known (0 = header not read yet)
   uint16_t frameLen = 0;               // 6 + payloadLen, once known
   ModbusMessage response;              // Response structure to be returned
@@ -435,7 +435,7 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
   // A TCP PDU may be split over several segments, so we do not stop on the first
   // chunk that arrives: we keep reading until the MBAP length field says the
   // frame is complete.
-  while (millis() - lastMillis < request->target.timeout && !overflow && dataPtr < dataLen)
+  while (millis() - lastMillis < request->target.timeout && !badLength && dataPtr < dataLen)
   {
     // Only read when data is waiting. This keeps us from blocking inside the
     // client read (the Linux Client is a blocking socket) and lets the timeout
@@ -462,12 +462,12 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
           if (dataPtr == 6) {
             // Yes. Check the payload length and set frameLen accordingly
             payloadLen = (static_cast<uint16_t>(data[4]) << 8) | data[5];
-            // Does the announced frame exceed our local buffer?
-            if (payloadLen >= (dataLen - 6))
+            // The length counts unit ID + PDU: at least unit ID and function code (2),
+            // at most unit ID + 253 PDU bytes (254), so a valid frame always fits our buffer.
+            if (payloadLen < 2 || payloadLen > 254)
             {
-              // Yes - we cannot hold it. Stop reading and flag the overflow.
-              overflow = true;
-              // Throw away the oversized payload?
+              // Not a length we can trust. Stop reading.
+              badLength = true;
               break;
             }
             frameLen = 6 + payloadLen;
@@ -495,12 +495,23 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
     }
   }
 
+  // Did we lose the framing? That is a bad length, or a header or frame that did not
+  // complete before the timeout. TCP has no frame delimiter, so the rest of this frame
+  // may still arrive later and would be read as the next response. Close the connection;
+  // the next request will reconnect. Only one request is outstanding, so no valid
+  // response can be lost this way.
+  if (badLength || (dataPtr > 0 && (frameLen == 0 || dataPtr < frameLen)))
+  {
+    LOG_D("Framing lost (%d bytes read), closing connection\n", dataPtr);
+    MT_client.stop();
+  }
+
   // Did we get a complete frame?
   if (dataPtr >= 6)
   {
-    if (overflow) {
-      // Frame larger than our local buffer - cannot parse it.
-      LOG_D("Response buffer overflow\n");
+    if (badLength) {
+      // Length field out of range - cannot parse it.
+      LOG_D("Invalid MBAP length %d\n", payloadLen);
       response.setError(request->msg.getServerID(), request->msg.getFunctionCode(), TCP_HEAD_MISMATCH);
       return response;
     }
