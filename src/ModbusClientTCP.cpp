@@ -443,34 +443,49 @@ ModbusMessage ModbusClientTCP::receive(RequestEntry *request)
     if (MT_client.available())
     {
       // As long as the MBAP header is not complete we have to take whatever the
-      // network buffer holds, in one chunk instead of byte-by-byte. Once the frame
+      // network buffer holds byte by byte.
+      // After that, we may read in one chunk instead. Once the frame
       // length is known, read only what the frame is still missing, so bytes of a
       // subsequent frame stay in the socket buffer instead of being swallowed here.
-      uint16_t wanted = frameLen ? static_cast<uint16_t>(frameLen - dataPtr) : dataLen;
-      int n = MT_client.read(data + dataPtr, wanted);
-      if (n > 0)
-      {
-        dataPtr += n;
-        // Rewind EOT and timeout timers
-        lastMillis = millis();
-        // Once the MBAP header is complete, decode its length field
-        // MBAP frame = 6 header bytes + length field payload.
-        if (frameLen == 0 && dataPtr >= 6)
-        {
-          payloadLen = (static_cast<uint16_t>(data[4]) << 8) | data[5];
-          frameLen = 6 + payloadLen;
-          // Does the announced frame exceed our local buffer?
-          if (frameLen > dataLen)
-          {
-            // Yes - we cannot hold it. Stop reading and flag the overflow.
-            overflow = true;
-            break;
+      
+      // MBAP not known yet?
+      if (frameLen == 0) {
+        // No, not yet. get another byte
+        int n = MT_client.read(data + dataPtr, 1);
+        // Got one?
+        if (n == 1) {
+          // Yes, advance dataPtr
+          dataPtr++;
+          // Rewind EOT and timeout timers
+          lastMillis = millis();
+          // Sufficient bytes for the header read?
+          if (dataPtr == 6) {
+            // Yes. Check the payload length and set frameLen accordingly
+            payloadLen = (static_cast<uint16_t>(data[4]) << 8) | data[5];
+            // Does the announced frame exceed our local buffer?
+            if (payloadLen >= (dataLen - 6))
+            {
+              // Yes - we cannot hold it. Stop reading and flag the overflow.
+              overflow = true;
+              // Throw away the oversized payload?
+              break;
+            }
+            frameLen = 6 + payloadLen;
           }
         }
-        // Complete frame yet?
-        if (frameLen && dataPtr >= frameLen)
+      } else {
+        uint16_t wanted = frameLen ? static_cast<uint16_t>(frameLen - dataPtr) : dataLen;
+        int n = MT_client.read(data + dataPtr, wanted);
+        if (n > 0)
         {
-          break;
+          dataPtr += n;
+          // Rewind EOT and timeout timers
+          lastMillis = millis();
+          // Complete frame yet?
+          if (frameLen && dataPtr >= frameLen)
+          {
+            break;
+          }
         }
       }
     }
