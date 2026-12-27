@@ -26,8 +26,12 @@ ModbusServerTCPasync::mb_client::mb_client(ModbusServerTCPasync* s, AsyncClient*
 ModbusServerTCPasync::mb_client::~mb_client() {
   // clear outbox, if data is left
   while (!outbox.empty()) {
+    delete outbox.front();
     outbox.pop();
   }
+
+  // delete a request that was not received completely
+  delete message;
 
   delete client;  // will also close connection, if any
 }
