@@ -433,6 +433,7 @@ bool CoilData::setVector(const char *initVector) {
   // If there are coils already, trash them.
   if (CDbuffer) {
     delete CDbuffer;
+    CDbuffer = nullptr;
   }
   CDsize = 0;
   CDbyteSize = 0;
