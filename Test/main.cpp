@@ -2256,6 +2256,19 @@ void setup()
     Serial.print(LNO(__LINE__) "CoilData empty()/bool failed\n");
   }
 
+// Re-init with a bit image array without coils must leave an empty coil set
+  coils7 = "1010 1010";
+  coils7 = "";
+  testsExecuted++;
+  if (coils7.empty() && !coils7.data()) {
+    testsPassed++;
+  } else {
+    Serial.print(LNO(__LINE__) "CoilData re-init without coils failed\n");
+  }
+  coils7 = "0110 1";
+  coilset = coils7;
+  testOutput("Re-init after empty", LNO(__LINE__), makeVector("16"), (ModbusMessage)coilset);
+
 // Create a ModbusMessage with a slice in
   coils4 = "11100010100101001";
   ModbusMessage cm;
