@@ -2235,6 +2235,27 @@ void setup()
   coilset = coils2;
   testOutput("Set with another coils set", LNO(__LINE__), makeVector("1F F8 FF FF 1F"), (ModbusMessage)coilset);
 
+// Copy a complete coil set into another, starting at coil 8
+  CoilData coils5("1111 1111 1111 1111");
+  CoilData coils6("0011 0011");
+  coils5.set(8, coils6);
+  coilset = coils5;
+  testOutput("Set by coil set (fitting)", LNO(__LINE__), makeVector("FF CC"), (ModbusMessage)coilset);
+
+// Copy a coil set too long to fit
+  coils6.set(4, coils5);
+  coilset = coils6;
+  testOutput("Set by coil set (not fitting)", LNO(__LINE__), makeVector("FC"), (ModbusMessage)coilset);
+
+// Check empty() and bool for coil sets with and without coils
+  CoilData coils7;
+  testsExecuted++;
+  if (coils7.empty() && !coils7 && !coils6.empty() && coils6) {
+    testsPassed++;
+  } else {
+    Serial.print(LNO(__LINE__) "CoilData empty()/bool failed\n");
+  }
+
 // Create a ModbusMessage with a slice in
   coils4 = "11100010100101001";
   ModbusMessage cm;

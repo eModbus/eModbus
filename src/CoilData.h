@@ -90,8 +90,8 @@ public:
   inline uint8_t size() const { return CDbyteSize; };
 
   // Test if there are any coils in object
-  inline bool empty() const { return (CDsize >0) ? true : false; }
-  inline operator bool () const { return empty(); }
+  inline bool empty() const { return CDsize == 0; }
+  inline operator bool () const { return !empty(); }
 
   // Return number of coils set to 1 (or ON)
   uint16_t coilsSetON() const;
