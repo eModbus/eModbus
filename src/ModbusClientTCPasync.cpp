@@ -293,8 +293,10 @@ void ModbusClientTCPasync::onPacket(uint8_t* data, size_t length) {
       Error error = SUCCESS;
       if (request->msg.getFunctionCode() != (response->getFunctionCode() & 0x7F)) {
         error = FC_MISMATCH;
+        response->setError(request->msg.getServerID(), request->msg.getFunctionCode(), error);
       } else if (request->msg.getServerID() != response->getServerID()) {
         error = SERVER_ID_MISMATCH;
+        response->setError(request->msg.getServerID(), request->msg.getFunctionCode(), error);
       } else {
         error = response->getError();
       }
